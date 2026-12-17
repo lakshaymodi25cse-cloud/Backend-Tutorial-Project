@@ -64,13 +64,13 @@ Backend-Tutorial-Project/
 
 ### 1. Clone the repository
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/lakshaymodi25cse-cloud/Backend-Tutorial-Project.git
 cd Backend-Tutorial-Project
 ```
 
 ### 2. Install dependencies
 ```bash
-npm install
+npm ci
 ```
 
 ### 3. Configure Environment Variables
@@ -88,9 +88,9 @@ MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.example.mongodb.net/Bac
 ```
 
 > ⚠️ **Important MongoDB Atlas Configuration**:
-> 1. In MongoDB Atlas, go to **Database Access** and verify your database user has **Read and write to any database** privileges.
+> 1. Give your database user read/write access only to the database used by this app.
 > 2. If your password has special characters (`@`, `:`, `#`), ensure they are URL-encoded.
-> 3. In MongoDB Atlas, go to **Network Access** and ensure your IP address is whitelisted (or choose `0.0.0.0/0` to allow connections from anywhere for testing).
+> 3. In Atlas Network Access, allow only your current IP address. Never commit your real `.env` file.
 
 ---
 
@@ -116,11 +116,31 @@ Server running on port 4000
 
 ## 🧪 Testing the APIs
 
-You can run the automated verification script:
+### 1. Run the safe CRUD tests first
+
 ```bash
 npm test
 ```
-This tests all CRUD routes, password hashing, login, and error validations against your database.
+
+This starts Express on a private loopback port and swaps the MongoDB calls for temporary, in-memory sample posts. It checks create, list, read, update, delete, and validation. It does **not** read your `.env` or use a real database.
+
+### 2. Optional: run the API against a local test database
+
+If MongoDB is already running locally, open PowerShell in the project folder:
+
+```powershell
+$env:MONGODB_TEST_URI = "mongodb://127.0.0.1:27017/backend_tutorial_test"
+npm run test:api
+```
+
+This is a separate integration test for CRUD and login. It accepts only a loopback MongoDB connection and the dedicated `backend_tutorial_test` database.
+
+### 3. Try the requests yourself in Postman
+
+1. Import [Backend Tutorial.postman_collection.json](Backend%20Tutorial.postman_collection.json).
+2. Start the server on your own computer with a **throwaway test database**, not a database with real records. In PowerShell with local MongoDB running, set `$env:MONGODB_URI = "mongodb://127.0.0.1:27017/backend_tutorial_test"` and run `npm start`.
+3. In Postman, send **Health check**, **Create sample post**, **List posts**, **Read sample post**, **Update sample post**, then **Delete sample post**. The collection saves the sample post ID after creation and clears it after deletion.
+4. When you edit the project, use `git status` and `git diff` to review your changes before committing. Never stage `.env`, database credentials, or real data.
 
 ---
 

@@ -1,7 +1,6 @@
-import "dotenv/config";
+import { once } from "node:events";
 import mongoose from "mongoose";
 import app from "./src/app.js";
-import connectDB from "./src/config/database.js";
 import Post from "./src/models/post.model.js";
 import User from "./src/models/user.model.js";
 
@@ -11,16 +10,22 @@ async function runTests() {
     console.log("==================================================\n");
 
     try {
-        await connectDB();
+        const testUri = process.env.MONGODB_TEST_URI ?? "";
+        const localTestDatabase = /^mongodb:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/backend_tutorial_test(?:\?[^#]*)?$/;
+        if (!localTestDatabase.test(testUri)) {
+            throw new Error("Set MONGODB_TEST_URI to a local MongoDB instance and the backend_tutorial_test database. This script never uses .env.");
+        }
+        await mongoose.connect(testUri, { serverSelectionTimeoutMS: 5000 });
     } catch (err) {
         console.error("❌ Database connection failed. Aborting tests.", err.message);
         process.exit(1);
     }
 
     // Start server on an ephemeral free port
-    const server = app.listen(0);
+    const server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
     const port = server.address().port;
-    const baseUrl = `http://localhost:${port}`;
+    const baseUrl = `http://127.0.0.1:${port}`;
     console.log(`📡 Test server running at ${baseUrl}\n`);
 
     let passedTests = 0;

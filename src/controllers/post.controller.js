@@ -1,13 +1,14 @@
 import mongoose from "mongoose";
 import Post from "../models/post.model.js";
 
+const isNonEmptyText = (value) => typeof value === "string" && value.trim().length > 0;
+
 // CREATE: POST /api/posts
 export const createPost = async (req, res) => {
     try {
-        const { title, content } = req.body;
+        const { title, content } = req.body ?? {};
 
-        // Validation for required fields
-        if (!title || !content) {
+        if (!isNonEmptyText(title) || !isNonEmptyText(content)) {
             return res.status(400).json({ message: "Title and content are required" });
         }
 
@@ -60,14 +61,28 @@ export const updatePost = async (req, res) => {
             return res.status(400).json({ message: "Invalid post ID format" });
         }
 
-        const { title, content } = req.body;
-        if (!title && !content) {
+        const { title, content } = req.body ?? {};
+        if (title === undefined && content === undefined) {
             return res.status(400).json({ message: "Please provide title or content to update" });
+        }
+
+        const changes = {};
+        if (title !== undefined) {
+            if (!isNonEmptyText(title)) {
+                return res.status(400).json({ message: "Title must be a non-empty string" });
+            }
+            changes.title = title;
+        }
+        if (content !== undefined) {
+            if (!isNonEmptyText(content)) {
+                return res.status(400).json({ message: "Content must be a non-empty string" });
+            }
+            changes.content = content;
         }
 
         const post = await Post.findByIdAndUpdate(
             id,
-            req.body,
+            changes,
             { new: true, runValidators: true }
         );
 
